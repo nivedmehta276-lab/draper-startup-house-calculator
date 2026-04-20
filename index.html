@@ -1,0 +1,2652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Draper Startup House - Stay for Equity Deal Calculator & Founder Portfolio Manager. Calculate equity stakes, track portfolio startups, and manage the DSH equity program.">
+<title>Draper Startup House — Stay for Equity OS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* ========== CSS RESET & VARIABLES ========== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --navy: #0D1B2A;
+  --navy-light: #1B2D45;
+  --navy-mid: #14253A;
+  --gold: #F5A623;
+  --gold-light: #F9C96B;
+  --gold-dim: rgba(245, 166, 35, 0.15);
+  --emerald: #10B981;
+  --emerald-dim: rgba(16, 185, 129, 0.12);
+  --crimson: #EF4444;
+  --crimson-dim: rgba(239, 68, 68, 0.12);
+  --amber: #F59E0B;
+  --amber-dim: rgba(245, 158, 11, 0.12);
+  --blue: #3B82F6;
+  --blue-dim: rgba(59, 130, 246, 0.12);
+  --surface: #F9FAFB;
+  --surface-card: #FFFFFF;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #94A3B8;
+  --border: #E2E8F0;
+  --border-light: #F1F5F9;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+  --shadow-lg: 0 10px 30px rgba(0,0,0,0.1), 0 4px 8px rgba(0,0,0,0.06);
+  --shadow-xl: 0 20px 50px rgba(0,0,0,0.12);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html { font-size: 15px; scroll-behavior: smooth; }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--surface);
+  color: var(--text-primary);
+  line-height: 1.6;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ========== HEADER ========== */
+.app-header {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+  padding: 0 2rem;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+}
+.header-left { display: flex; align-items: center; gap: 14px; }
+.logo-icon {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.logo-icon-inner {
+  width: 22px; height: 22px;
+  background: var(--navy);
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+}
+.header-title {
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.header-subtitle {
+  color: var(--gold);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-top: 1px;
+}
+.header-date {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+/* ========== TAB NAVIGATION ========== */
+.tab-bar {
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  padding: 0 2rem;
+  position: sticky;
+  top: 68px;
+  z-index: 999;
+  box-shadow: var(--shadow-sm);
+}
+.tab-btn {
+  padding: 16px 28px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  cursor: pointer;
+  position: relative;
+  transition: var(--transition);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tab-btn:hover { color: var(--navy); }
+.tab-btn.active {
+  color: var(--navy);
+}
+.tab-btn.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--gold), var(--gold-light));
+  border-radius: 3px 3px 0 0;
+}
+.tab-icon { font-size: 1.1rem; }
+
+/* ========== MAIN LAYOUT ========== */
+.app-main { max-width: 1440px; margin: 0 auto; padding: 24px; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ========== CALCULATOR LAYOUT ========== */
+.calc-layout {
+  display: grid;
+  grid-template-columns: 42% 58%;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 1024px) {
+  .calc-layout { grid-template-columns: 1fr; }
+}
+
+/* ========== CARDS ========== */
+.card {
+  background: var(--surface-card);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: var(--transition);
+}
+.card:hover { box-shadow: var(--shadow-md); }
+.card-header {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--navy);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-body { padding: 20px 24px 24px; }
+.card-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border-light);
+  background: var(--surface);
+}
+
+/* ========== FORM CONTROLS ========== */
+.form-group { margin-bottom: 20px; }
+.form-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.form-sublabel {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  margin-top: 2px;
+}
+.form-input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.92rem;
+  font-family: 'Inter', sans-serif;
+  color: var(--text-primary);
+  background: #fff;
+  transition: var(--transition);
+  outline: none;
+}
+.form-input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-dim);
+}
+.form-input::placeholder { color: var(--text-muted); }
+.input-prefix {
+  position: relative;
+}
+.input-prefix .form-input { padding-left: 32px; }
+.input-prefix::before {
+  content: '$';
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+/* Custom Select */
+.custom-select {
+  position: relative;
+  width: 100%;
+}
+.select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  cursor: pointer;
+  transition: var(--transition);
+  font-size: 0.92rem;
+  user-select: none;
+}
+.select-trigger:hover { border-color: var(--gold); }
+.select-trigger.open {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-dim);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+.select-arrow {
+  transition: var(--transition);
+  color: var(--text-muted);
+}
+.select-trigger.open .select-arrow { transform: rotate(180deg); }
+.select-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #fff;
+  border: 1.5px solid var(--gold);
+  border-top: none;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  z-index: 100;
+  display: none;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.select-dropdown.open { display: block; }
+.select-option {
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: var(--transition);
+  border-bottom: 1px solid var(--border-light);
+}
+.select-option:last-child { border-bottom: none; }
+.select-option:hover { background: var(--gold-dim); }
+.select-option.selected { background: var(--gold-dim); }
+.select-option-label { font-weight: 600; font-size: 0.88rem; }
+.select-option-desc {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Pill Toggle Group */
+.pill-group {
+  display: flex;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--border);
+}
+.pill-btn {
+  flex: 1;
+  padding: 10px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+  font-family: 'Inter', sans-serif;
+}
+.pill-btn:hover { color: var(--navy); background: rgba(255,255,255,0.7); }
+.pill-btn.active {
+  background: var(--navy);
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Slider */
+.slider-container { position: relative; padding: 8px 0; }
+.slider-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--border);
+  position: relative;
+  cursor: pointer;
+}
+.slider-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.15s ease;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.slider-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--navy);
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  box-shadow: var(--shadow-md);
+  transition: border-color 0.15s;
+  z-index: 2;
+}
+.slider-thumb:active { cursor: grabbing; transform: translate(-50%, -50%) scale(1.15); }
+.slider-value-display {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border-radius: 20px;
+  margin-left: 12px;
+}
+.slider-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+/* Date Input */
+.form-date {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.92rem;
+  font-family: 'Inter', sans-serif;
+  color: var(--text-primary);
+  background: #fff;
+  transition: var(--transition);
+  outline: none;
+  cursor: pointer;
+}
+.form-date:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-dim);
+}
+
+/* ========== ACTION BUTTONS ========== */
+.btn {
+  padding: 12px 24px;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  transition: var(--transition);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary {
+  background: linear-gradient(135deg, var(--gold), var(--gold-light));
+  color: var(--navy);
+  box-shadow: 0 2px 8px rgba(245,166,35,0.3);
+}
+.btn-primary:hover { box-shadow: 0 4px 16px rgba(245,166,35,0.4); transform: translateY(-1px); }
+.btn-navy {
+  background: var(--navy);
+  color: #fff;
+}
+.btn-navy:hover { background: var(--navy-light); }
+.btn-outline {
+  background: transparent;
+  color: var(--navy);
+  border: 1.5px solid var(--border);
+}
+.btn-outline:hover { border-color: var(--navy); background: var(--surface); }
+.btn-danger {
+  background: var(--crimson);
+  color: #fff;
+}
+.btn-danger:hover { background: #DC2626; }
+.btn-sm { padding: 8px 16px; font-size: 0.78rem; }
+.btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ========== DEAL SUMMARY DASHBOARD ========== */
+.summary-panel {
+  position: sticky;
+  top: 130px;
+}
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.summary-metric {
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  transition: var(--transition);
+}
+.summary-metric:hover { border-color: var(--gold); }
+.metric-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.metric-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--navy);
+  line-height: 1.2;
+}
+.metric-value.sm { font-size: 1.15rem; }
+.metric-sub {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+.metric-highlight {
+  background: linear-gradient(135deg, var(--navy), var(--navy-light));
+  border-color: transparent;
+  grid-column: 1 / -1;
+}
+.metric-highlight .metric-label { color: var(--gold); }
+.metric-highlight .metric-value { color: #fff; font-size: 2.2rem; }
+.metric-highlight .metric-sub { color: rgba(255,255,255,0.6); }
+
+/* Status Badge */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 30px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.status-healthy {
+  background: var(--emerald-dim);
+  color: var(--emerald);
+}
+.status-breach {
+  background: var(--crimson-dim);
+  color: var(--crimson);
+  animation: pulse-red 1.5s ease-in-out infinite;
+}
+@keyframes pulse-red {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.3); }
+  50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+}
+
+/* Breach State for summary */
+.card.breach-state {
+  border-color: var(--crimson);
+  box-shadow: 0 0 0 2px var(--crimson-dim), var(--shadow-md);
+  animation: breach-pulse 2s ease-in-out infinite;
+}
+@keyframes breach-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px var(--crimson-dim), var(--shadow-md); }
+  50% { box-shadow: 0 0 0 6px rgba(239,68,68,0.1), var(--shadow-md); }
+}
+.breach-banner {
+  background: linear-gradient(135deg, var(--crimson), #DC2626);
+  color: #fff;
+  padding: 14px 20px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Floor Override Callout */
+.floor-callout {
+  background: var(--gold-dim);
+  border-left: 3px solid var(--gold);
+  padding: 8px 14px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin-top: 8px;
+  display: none;
+}
+.floor-callout.show { display: block; }
+
+/* ========== SLOT TRACKER ========== */
+.slot-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.slot-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  transition: var(--transition);
+}
+.slot-dot.taken { background: var(--navy); }
+.slot-dot.available {
+  background: transparent;
+  border: 2px solid var(--gold);
+}
+.slot-text {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--gold);
+  margin-top: 6px;
+}
+
+/* ========== DEAL SCORE ARC ========== */
+.deal-score-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 0;
+}
+.deal-score-svg { width: 120px; height: 80px; }
+.deal-score-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+/* ========== DEPOSIT PROGRESS ========== */
+.deposit-bar-bg {
+  width: 100%;
+  height: 12px;
+  background: var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+.deposit-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--emerald));
+  border-radius: 6px;
+  transition: width 0.5s ease;
+}
+
+/* ========== PORTFOLIO TAB ========== */
+.portfolio-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+@media (max-width: 768px) {
+  .portfolio-kpis { grid-template-columns: 1fr; }
+}
+.kpi-card {
+  background: linear-gradient(135deg, var(--navy), var(--navy-light));
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.kpi-card::after {
+  content: '';
+  position: absolute;
+  top: -30px;
+  right: -30px;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: rgba(245,166,35,0.1);
+}
+.kpi-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+.kpi-value {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.kpi-sub {
+  font-size: 0.78rem;
+  color: rgba(255,255,255,0.5);
+  margin-top: 6px;
+}
+
+/* Portfolio Toolbar */
+.portfolio-toolbar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 16px 20px;
+  background: #fff;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+.toolbar-search {
+  flex: 1;
+  min-width: 200px;
+  padding: 10px 16px 10px 40px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-family: 'Inter', sans-serif;
+  outline: none;
+  transition: var(--transition);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2394A3B8' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242.656a5 5 0 1 1 0-10 5 5 0 0 1 0 10z'/%3E%3C/svg%3E") no-repeat 14px center;
+}
+.toolbar-search:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-dim);
+}
+.toolbar-select {
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  font-family: 'Inter', sans-serif;
+  color: var(--text-primary);
+  background: #fff;
+  cursor: pointer;
+  outline: none;
+}
+.toolbar-select:focus { border-color: var(--gold); }
+
+/* Portfolio Cards */
+.portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(480px, 1fr));
+  gap: 20px;
+}
+@media (max-width: 560px) {
+  .portfolio-grid { grid-template-columns: 1fr; }
+}
+
+.founder-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: var(--transition);
+  box-shadow: var(--shadow-sm);
+}
+.founder-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+.founder-card.breach-card {
+  border-color: var(--crimson);
+  box-shadow: 0 0 0 1px var(--crimson-dim);
+}
+.founder-card-header {
+  padding: 18px 20px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--surface);
+}
+.founder-card-name {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+.founder-card-founders {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+.founder-card-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.badge {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.badge-stage-preidea { background: #EDE9FE; color: #7C3AED; }
+.badge-stage-preseed { background: #DBEAFE; color: #2563EB; }
+.badge-stage-seed { background: #D1FAE5; color: #059669; }
+.badge-industry { background: var(--gold-dim); color: #B45309; }
+.badge-active { background: var(--emerald-dim); color: var(--emerald); }
+.badge-breach { background: var(--crimson-dim); color: var(--crimson); }
+.badge-completed { background: var(--blue-dim); color: var(--blue); }
+.badge-exited { background: #F3F4F6; color: #6B7280; }
+
+.founder-card-body {
+  padding: 16px 20px;
+}
+.founder-card-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.founder-metric {
+  padding: 10px 12px;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+}
+.founder-metric-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+.founder-metric-value {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.founder-card-actions {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Valuation History */
+.val-history {
+  margin-top: 12px;
+  padding: 14px;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  display: none;
+}
+.val-history.show { display: block; }
+.val-timeline-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 0.82rem;
+}
+.val-timeline-item:last-child { border-bottom: none; }
+.val-timeline-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gold);
+  flex-shrink: 0;
+}
+.val-timeline-date { color: var(--text-muted); font-weight: 500; min-width: 80px; }
+.val-timeline-amount { font-weight: 700; color: var(--navy); }
+.val-timeline-source { color: var(--text-secondary); font-size: 0.75rem; margin-left: auto; }
+
+/* Sparkline */
+.sparkline-container { margin-top: 8px; }
+.sparkline-container svg { width: 100%; height: 40px; }
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(4px);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: var(--transition);
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal-box {
+  background: #fff;
+  border-radius: var(--radius-xl);
+  width: 100%;
+  max-width: 480px;
+  box-shadow: var(--shadow-xl);
+  transform: scale(0.95) translateY(10px);
+  transition: var(--transition);
+}
+.modal-overlay.open .modal-box { transform: scale(1) translateY(0); }
+.modal-header {
+  padding: 24px 24px 16px;
+  border-bottom: 1px solid var(--border-light);
+}
+.modal-title { font-size: 1.1rem; font-weight: 700; color: var(--navy); }
+.modal-body { padding: 20px 24px; }
+.modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+/* Table View */
+.portfolio-table-container {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  display: none;
+}
+.portfolio-table-container.show { display: block; }
+.portfolio-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+.portfolio-table th {
+  background: var(--navy);
+  color: #fff;
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+}
+.portfolio-table th:hover { background: var(--navy-light); }
+.portfolio-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-light);
+  white-space: nowrap;
+}
+.portfolio-table tr:nth-child(even) td { background: var(--surface); }
+.portfolio-table tr:hover td { background: var(--gold-dim); }
+
+/* ========== PRINT STYLES ========== */
+@media print {
+  .app-header, .tab-bar, .card-footer, .btn-group, .portfolio-toolbar,
+  .tab-content:not(.print-active), .founder-card-actions, .no-print { display: none !important; }
+  body { background: #fff; font-size: 12px; }
+  .card { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
+  .calc-layout { grid-template-columns: 1fr 1fr; }
+  .print-header {
+    display: block !important;
+    text-align: center;
+    padding: 30px 0 20px;
+    border-bottom: 3px solid var(--navy);
+    margin-bottom: 20px;
+  }
+  .print-header h1 { font-size: 22px; color: var(--navy); }
+  .print-header p { color: var(--text-secondary); font-size: 11px; }
+}
+.print-header { display: none; }
+
+/* ========== ANIMATIONS ========== */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-in { animation: fadeInUp 0.4s ease forwards; }
+
+@keyframes countUp {
+  from { opacity: 0.5; }
+  to { opacity: 1; }
+}
+
+/* ========== FOOTER ========== */
+.app-footer {
+  text-align: center;
+  padding: 24px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  max-width: 700px;
+  margin: 40px auto 0;
+  border-top: 1px solid var(--border);
+}
+
+/* ========== TOAST ========== */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  background: var(--navy);
+  color: #fff;
+  padding: 14px 24px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.85rem;
+  font-weight: 600;
+  z-index: 3000;
+  transform: translateY(100px);
+  opacity: 0;
+  transition: var(--transition);
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.success { border-left: 4px solid var(--emerald); }
+.toast.error { border-left: 4px solid var(--crimson); }
+
+/* ========== EMPTY STATE ========== */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-muted);
+}
+.empty-state-icon { font-size: 3rem; margin-bottom: 16px; }
+.empty-state-text { font-size: 1rem; font-weight: 600; color: var(--text-secondary); }
+.empty-state-sub { font-size: 0.82rem; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<!-- Print Header (hidden in normal view) -->
+<div class="print-header">
+  <h1>Draper Startup House</h1>
+  <p>Stay for Equity — Deal Term Sheet</p>
+  <p id="printDate"></p>
+</div>
+
+<!-- ========== APP HEADER ========== -->
+<header class="app-header" id="appHeader">
+  <div class="header-left">
+    <div class="logo-icon"><div class="logo-icon-inner"></div></div>
+    <div>
+      <div class="header-title">Draper Startup House</div>
+      <div class="header-subtitle">Stay for Equity OS</div>
+    </div>
+  </div>
+  <div class="header-date" id="headerDate"></div>
+</header>
+
+<!-- ========== TAB BAR ========== -->
+<nav class="tab-bar" id="tabBar">
+  <button class="tab-btn active" data-tab="calculator" id="tabCalcBtn">
+    <span class="tab-icon">⚡</span> Deal Calculator
+  </button>
+  <button class="tab-btn" data-tab="portfolio" id="tabPortfolioBtn">
+    <span class="tab-icon">🏠</span> Founder Portfolio
+  </button>
+</nav>
+
+<!-- ========== MAIN ========== -->
+<main class="app-main">
+
+  <!-- ===== TAB 1: CALCULATOR ===== -->
+  <section class="tab-content active" id="tabCalculator">
+    <div class="calc-layout">
+
+      <!-- LEFT: Input Panel -->
+      <div class="animate-in">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📋 Deal Parameters</div>
+          </div>
+          <div class="card-body">
+            <!-- Company Name -->
+            <div class="form-group">
+              <label class="form-label" for="companyName">Company Name</label>
+              <input type="text" class="form-input" id="companyName" placeholder="e.g. Acme AI Inc." value="NeuralCart AI">
+            </div>
+
+            <!-- Founder Names -->
+            <div class="form-group">
+              <label class="form-label" for="founderNames">Founder Name(s)</label>
+              <input type="text" class="form-input" id="founderNames" placeholder="e.g. Priya Sharma, Rohan Mehta" value="Arjun Mehta, Priya Kapoor">
+            </div>
+
+            <!-- Company Valuation -->
+            <div class="form-group">
+              <label class="form-label" for="valuation">Company Valuation</label>
+              <div class="input-prefix">
+                <input type="text" class="form-input" id="valuation" placeholder="Enter post-money valuation" value="500,000">
+              </div>
+              <div class="form-sublabel">Post-money valuation — minimum $50,000</div>
+            </div>
+
+            <!-- Startup Stage -->
+            <div class="form-group">
+              <label class="form-label">Startup Stage</label>
+              <div class="custom-select" id="stageSelect">
+                <div class="select-trigger" id="stageTrigger" tabindex="0">
+                  <span id="stageText">Pre-Seed</span>
+                  <span class="select-arrow">▾</span>
+                </div>
+                <div class="select-dropdown" id="stageDropdown">
+                  <div class="select-option" data-value="Pre-Idea">
+                    <div class="select-option-label">Pre-Idea</div>
+                    <div class="select-option-desc">Concept only — no product, no team</div>
+                  </div>
+                  <div class="select-option selected" data-value="Pre-Seed">
+                    <div class="select-option-label">Pre-Seed</div>
+                    <div class="select-option-desc">MVP or prototype exists, early team</div>
+                  </div>
+                  <div class="select-option" data-value="Seed">
+                    <div class="select-option-label">Seed</div>
+                    <div class="select-option-desc">Product launched, early revenue or traction</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Term Length -->
+            <div class="form-group">
+              <label class="form-label">Term Length</label>
+              <div class="pill-group" id="termGroup">
+                <button class="pill-btn" data-months="6">6 Mo</button>
+                <button class="pill-btn active" data-months="12">12 Mo</button>
+                <button class="pill-btn" data-months="18">18 Mo</button>
+                <button class="pill-btn" data-months="24">24 Mo</button>
+              </div>
+            </div>
+
+            <!-- Industry -->
+            <div class="form-group">
+              <label class="form-label">Industry Vertical</label>
+              <div class="custom-select" id="industrySelect">
+                <div class="select-trigger" id="industryTrigger" tabindex="0">
+                  <span id="industryText">SaaS</span>
+                  <span class="select-arrow">▾</span>
+                </div>
+                <div class="select-dropdown" id="industryDropdown">
+                  <div class="select-option selected" data-value="SaaS">
+                    <div class="select-option-label">💻 SaaS / Software</div>
+                  </div>
+                  <div class="select-option" data-value="FinTech">
+                    <div class="select-option-label">🏦 Financial Technology</div>
+                  </div>
+                  <div class="select-option" data-value="HealthTech">
+                    <div class="select-option-label">🏥 Health Technology</div>
+                  </div>
+                  <div class="select-option" data-value="EdTech">
+                    <div class="select-option-label">📚 Education Technology</div>
+                  </div>
+                  <div class="select-option" data-value="E-Commerce">
+                    <div class="select-option-label">🛒 E-Commerce / D2C</div>
+                  </div>
+                  <div class="select-option" data-value="Web3">
+                    <div class="select-option-label">🔗 Web3 / Crypto / Blockchain</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Room Number -->
+            <div class="form-group">
+              <label class="form-label" for="roomNumber">Room Number Assigned</label>
+              <input type="text" class="form-input" id="roomNumber" placeholder="e.g. DSH-101" value="DSH-204">
+            </div>
+
+            <!-- Base Monthly Rent -->
+            <div class="form-group">
+              <label class="form-label" for="baseRent">Base Monthly Rent</label>
+              <div class="input-prefix">
+                <input type="text" class="form-input" id="baseRent" placeholder="2,000" value="2,000">
+              </div>
+            </div>
+
+            <!-- Deal Start Date -->
+            <div class="form-group">
+              <label class="form-label" for="startDate">Deal Start Date</label>
+              <input type="date" class="form-date" id="startDate" value="2024-04-01">
+            </div>
+
+            <!-- Simulated Growth Rate -->
+            <div class="form-group">
+              <label class="form-label">
+                Simulated Actual Growth Rate
+                <span class="slider-value-display" id="growthDisplay">22%</span>
+              </label>
+              <div class="slider-container" id="growthSliderContainer">
+                <div class="slider-track" id="growthTrack">
+                  <div class="slider-fill" id="growthFill"></div>
+                  <div class="slider-thumb" id="growthThumb"></div>
+                </div>
+                <div class="slider-labels"><span>0%</span><span>75%</span><span>150%</span></div>
+              </div>
+              <div class="form-sublabel">Startup's actual annual growth rate — used for Amputation Clause simulation</div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="card-footer">
+            <div class="btn-group">
+              <button class="btn btn-primary" id="btnSaveToPortfolio" onclick="saveToPortfolio()">💾 Save to Portfolio</button>
+              <button class="btn btn-outline" id="btnResetCalc" onclick="resetCalculator()">🔄 Reset</button>
+              <button class="btn btn-navy" id="btnExportTermSheet" onclick="exportTermSheet()">📄 Export Term Sheet</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Summary Dashboard -->
+      <div class="summary-panel animate-in">
+        <div class="card" id="summaryCard">
+          <div class="card-header">
+            <div class="card-title">📊 Live Deal Summary</div>
+            <div class="status-badge" id="dealStatusBadge">
+              <span id="statusIcon">✓</span>
+              <span id="statusText">HEALTHY</span>
+            </div>
+          </div>
+
+          <!-- Breach Banner (hidden by default) -->
+          <div class="breach-banner" id="breachBanner" style="display:none;">
+            ⚠️ CONTRACT BREACH — Equity deal voided. Founder reverts to 100% rent model.
+          </div>
+
+          <div class="card-body">
+            <!-- Primary Metric -->
+            <div class="summary-grid">
+              <div class="summary-metric metric-highlight">
+                <div class="metric-label">Final Equity (DSH Takes)</div>
+                <div class="metric-value" id="metricEquityPct">4.80%</div>
+                <div class="metric-sub" id="metricEquityVal">Equity value: $24,000</div>
+              </div>
+
+              <div class="summary-metric">
+                <div class="metric-label">Total Rent Value</div>
+                <div class="metric-value sm" id="metricTotalRent">$24,000</div>
+                <div class="metric-sub" id="metricRentCalc">$2,000 × 12 months</div>
+              </div>
+
+              <div class="summary-metric">
+                <div class="metric-label">Mathematical Equity</div>
+                <div class="metric-value sm" id="metricMathEquity">4.80%</div>
+                <div class="metric-sub">Based on valuation</div>
+              </div>
+
+              <div class="summary-metric">
+                <div class="metric-label">Monthly EMI</div>
+                <div class="metric-value sm" id="metricEMI">$1,000</div>
+                <div class="metric-sub">50% of base rent</div>
+              </div>
+
+              <div class="summary-metric">
+                <div class="metric-label">Total Refundable Deposit</div>
+                <div class="metric-value sm" id="metricRefund">$12,000</div>
+                <div class="metric-sub" id="metricRefundSub">Returned at term end</div>
+              </div>
+
+              <div class="summary-metric">
+                <div class="metric-label">Industry Avg Growth</div>
+                <div class="metric-value sm" id="metricIndustryGrowth">40%</div>
+                <div class="metric-sub" id="metricIndustryLabel">SaaS / Software</div>
+              </div>
+
+              <div class="summary-metric">
+                <div class="metric-label">Amputation Threshold</div>
+                <div class="metric-value sm" id="metricThreshold">20%</div>
+                <div class="metric-sub">50% of industry average</div>
+              </div>
+            </div>
+
+            <!-- Floor Override Callout -->
+            <div class="floor-callout" id="floorCallout">
+              ⚡ Floor override applied — minimum equity enforced based on startup stage.
+            </div>
+
+            <!-- Breach warning detail -->
+            <div id="breachDetail" style="display:none; margin-top: 16px; padding: 14px; background: var(--crimson-dim); border-radius: var(--radius-sm); border: 1px solid rgba(239,68,68,0.2);">
+              <div style="font-weight: 700; color: var(--crimson); font-size: 0.88rem; margin-bottom: 6px;">⚠ Contract Voided</div>
+              <div style="font-size: 0.82rem; color: var(--text-secondary);">Founder must pay <strong>100% of Base Rent</strong> (<span id="breachRentAmt">$2,000</span>/month) with no equity exchange.</div>
+              <div style="font-size: 0.82rem; color: var(--crimson); margin-top: 6px; font-weight: 600;">Monthly cost increase: +<span id="breachDelta">$1,000</span>/month</div>
+            </div>
+
+            <!-- Deposit Progress Bar -->
+            <div style="margin-top: 20px;">
+              <div class="metric-label">Cumulative Deposit Progress</div>
+              <div class="deposit-bar-bg">
+                <div class="deposit-bar-fill" id="depositBarFill" style="width: 100%;"></div>
+              </div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted);">
+                <span id="depositProgress">12 of 12 months</span>
+                <span id="depositAmounts">$12,000 deposited</span>
+              </div>
+            </div>
+
+            <!-- Deal Score & Slots -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px;">
+              <!-- Deal Score -->
+              <div style="text-align: center;">
+                <div class="metric-label" style="text-align:center;">DSH Deal Score</div>
+                <div class="deal-score-container">
+                  <svg class="deal-score-svg" viewBox="0 0 120 80" id="dealScoreSvg">
+                    <path d="M 10 70 A 50 50 0 0 1 110 70" fill="none" stroke="#E2E8F0" stroke-width="8" stroke-linecap="round"/>
+                    <path d="M 10 70 A 50 50 0 0 1 110 70" fill="none" stroke="var(--gold)" stroke-width="8" stroke-linecap="round" id="dealScoreArc" stroke-dasharray="157" stroke-dashoffset="80"/>
+                    <text x="60" y="55" text-anchor="middle" font-size="20" font-weight="800" fill="var(--navy)" id="dealScoreNum">49</text>
+                    <text x="60" y="72" text-anchor="middle" font-size="9" font-weight="600" fill="var(--text-muted)" id="dealScoreLabel">FAIR</text>
+                  </svg>
+                </div>
+              </div>
+
+              <!-- Slot Availability -->
+              <div>
+                <div class="metric-label">Equity Slot Availability</div>
+                <div class="slot-grid" id="slotGrid"></div>
+                <div class="slot-text" id="slotText">7 of 24 equity slots remaining</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===== TAB 2: PORTFOLIO ===== -->
+  <section class="tab-content" id="tabPortfolio">
+
+    <!-- KPI Bar -->
+    <div class="portfolio-kpis animate-in">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Startups Enrolled</div>
+        <div class="kpi-value" id="kpiTotalStartups">0</div>
+        <div class="kpi-sub">Active equity partnerships</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Equity Held by DSH</div>
+        <div class="kpi-value" id="kpiTotalEquity">0%</div>
+        <div class="kpi-sub">Across all portfolio companies</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Deposits Outstanding</div>
+        <div class="kpi-value" id="kpiDeposits">$0</div>
+        <div class="kpi-sub">Total security deposits pending refund</div>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="portfolio-toolbar animate-in">
+      <input type="text" class="toolbar-search" id="portfolioSearch" placeholder="Search company or founder name..." oninput="renderPortfolio()">
+      <select class="toolbar-select" id="filterStage" onchange="renderPortfolio()">
+        <option value="All">All Stages</option>
+        <option value="Pre-Idea">Pre-Idea</option>
+        <option value="Pre-Seed">Pre-Seed</option>
+        <option value="Seed">Seed</option>
+      </select>
+      <select class="toolbar-select" id="filterStatus" onchange="renderPortfolio()">
+        <option value="All">All Status</option>
+        <option value="Active">Active</option>
+        <option value="Breach">Breach</option>
+        <option value="Completed">Completed</option>
+        <option value="Exited">Exited</option>
+      </select>
+      <select class="toolbar-select" id="sortBy" onchange="renderPortfolio()">
+        <option value="dateDesc">Sort: Newest First</option>
+        <option value="dateAsc">Sort: Oldest First</option>
+        <option value="valDesc">Sort: Valuation ↓</option>
+        <option value="valAsc">Sort: Valuation ↑</option>
+        <option value="equityDesc">Sort: Equity % ↓</option>
+        <option value="scoreDesc">Sort: Deal Score ↓</option>
+      </select>
+      <button class="btn btn-sm btn-outline" id="toggleViewBtn" onclick="toggleView()">📊 Table View</button>
+      <button class="btn btn-sm btn-primary" id="btnExportExcel" onclick="exportFullPortfolioExcel()">📥 Export to Excel</button>
+      <button class="btn btn-sm btn-danger no-print" id="btnClearAll" onclick="clearAllData()">🗑 Clear All</button>
+    </div>
+
+    <!-- Card View -->
+    <div class="portfolio-grid" id="portfolioGrid"></div>
+
+    <!-- Table View -->
+    <div class="portfolio-table-container" id="portfolioTableContainer">
+      <table class="portfolio-table" id="portfolioTable">
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>Founder(s)</th>
+            <th>Room</th>
+            <th>Stage</th>
+            <th>Valuation</th>
+            <th>Equity %</th>
+            <th>EMI</th>
+            <th>Deposit Paid</th>
+            <th>Status</th>
+            <th>Score</th>
+          </tr>
+        </thead>
+        <tbody id="portfolioTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state" id="emptyState" style="display:none;">
+      <div class="empty-state-icon">🏠</div>
+      <div class="empty-state-text">No startups in portfolio yet</div>
+      <div class="empty-state-sub">Use the Deal Calculator to add your first startup</div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Footer -->
+<footer class="app-footer">
+  This tool is for indicative and operational purposes only. Final terms are subject to DSH investment committee approval. All data is stored locally in your browser.
+</footer>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Valuation Update Modal -->
+<div class="modal-overlay" id="valModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">📈 Update Valuation</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label" for="modalValAmount">New Valuation ($)</label>
+        <div class="input-prefix">
+          <input type="text" class="form-input" id="modalValAmount" placeholder="e.g. 1,200,000">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="modalValDate">Date of Update</label>
+        <input type="date" class="form-date" id="modalValDate">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="modalValSource">Source / Reason</label>
+        <input type="text" class="form-input" id="modalValSource" placeholder="e.g. Seed round closed, YC Demo Day">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeValModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitValUpdate()">Update Valuation</button>
+    </div>
+  </div>
+</div>
+
+<!-- Growth Update Modal -->
+<div class="modal-overlay" id="growthModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">📊 Update Growth Rate</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label" for="modalGrowthRate">Current Annual Growth Rate (%)</label>
+        <input type="number" class="form-input" id="modalGrowthRate" placeholder="e.g. 35" min="0" max="200">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeGrowthModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitGrowthUpdate()">Update Growth</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========================================
+// CONFIG & STATE
+// ========================================
+const TOTAL_SLOTS = 24;
+let SLOTS_REMAINING = 7;
+
+const industryBenchmarks = {
+  "SaaS":       { avgGrowth: 40, label: "SaaS / Software" },
+  "FinTech":    { avgGrowth: 35, label: "Financial Technology" },
+  "HealthTech": { avgGrowth: 25, label: "Health Technology" },
+  "EdTech":     { avgGrowth: 20, label: "Education Technology" },
+  "E-Commerce": { avgGrowth: 30, label: "E-Commerce / D2C" },
+  "Web3":       { avgGrowth: 50, label: "Web3 / Crypto / Blockchain" }
+};
+
+const stageFloors = {
+  "Pre-Idea": 5.5,
+  "Pre-Seed": 3.0,
+  "Seed": 1.0
+};
+
+let currentStage = "Pre-Seed";
+let currentTerm = 12;
+let currentIndustry = "SaaS";
+let growthRate = 22;
+let portfolio = [];
+let editingRecordId = null;
+let isTableView = false;
+
+// ========================================
+// UTILITY FUNCTIONS
+// ========================================
+function parseNumber(str) {
+  if (!str) return 0;
+  return parseFloat(String(str).replace(/[^0-9.]/g, '')) || 0;
+}
+
+function formatCurrency(num) {
+  return '$' + Math.round(num).toLocaleString('en-US');
+}
+
+function formatCurrencyInput(num) {
+  return Math.round(num).toLocaleString('en-US');
+}
+
+function showToast(message, type = 'success') {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.className = 'toast ' + type;
+  setTimeout(() => toast.classList.add('show'), 10);
+  setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+function generateId() {
+  return 'dsh_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+}
+
+function animateValue(el, start, end, duration, prefix = '', suffix = '') {
+  const range = end - start;
+  const startTime = performance.now();
+  function update(currentTime) {
+    const elapsed = currentTime - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = start + range * eased;
+    if (suffix === '%') {
+      el.textContent = prefix + current.toFixed(2) + suffix;
+    } else {
+      el.textContent = prefix + Math.round(current).toLocaleString('en-US') + suffix;
+    }
+    if (progress < 1) requestAnimationFrame(update);
+  }
+  requestAnimationFrame(update);
+}
+
+function getMonthName(dateStr) {
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return 'N/A';
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+// ========================================
+// DATE DISPLAY
+// ========================================
+function updateDateDisplay() {
+  const now = new Date();
+  document.getElementById('headerDate').textContent = now.toLocaleDateString('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+  });
+}
+
+// ========================================
+// TAB SWITCHING
+// ========================================
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab === 'calculator' ? 'tabCalculator' : 'tabPortfolio').classList.add('active');
+    if (btn.dataset.tab === 'portfolio') renderPortfolio();
+  });
+});
+
+// ========================================
+// CUSTOM SELECT DROPDOWNS
+// ========================================
+function setupSelect(triggerId, dropdownId, textId, onSelect) {
+  const trigger = document.getElementById(triggerId);
+  const dropdown = document.getElementById(dropdownId);
+
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = dropdown.classList.contains('open');
+    closeAllDropdowns();
+    if (!isOpen) {
+      dropdown.classList.add('open');
+      trigger.classList.add('open');
+    }
+  });
+
+  dropdown.querySelectorAll('.select-option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      dropdown.querySelectorAll('.select-option').forEach(o => o.classList.remove('selected'));
+      opt.classList.add('selected');
+      document.getElementById(textId).textContent = opt.dataset.value;
+      dropdown.classList.remove('open');
+      trigger.classList.remove('open');
+      onSelect(opt.dataset.value);
+    });
+  });
+}
+
+function closeAllDropdowns() {
+  document.querySelectorAll('.select-dropdown').forEach(d => d.classList.remove('open'));
+  document.querySelectorAll('.select-trigger').forEach(t => t.classList.remove('open'));
+}
+
+document.addEventListener('click', closeAllDropdowns);
+
+setupSelect('stageTrigger', 'stageDropdown', 'stageText', (val) => { currentStage = val; recalculate(); });
+setupSelect('industryTrigger', 'industryDropdown', 'industryText', (val) => { currentIndustry = val; recalculate(); });
+
+// ========================================
+// TERM PILL TOGGLE
+// ========================================
+document.querySelectorAll('#termGroup .pill-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#termGroup .pill-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentTerm = parseInt(btn.dataset.months);
+    recalculate();
+  });
+});
+
+// ========================================
+// GROWTH SLIDER
+// ========================================
+function setupSlider() {
+  const container = document.getElementById('growthSliderContainer');
+  const track = document.getElementById('growthTrack');
+  const fill = document.getElementById('growthFill');
+  const thumb = document.getElementById('growthThumb');
+  const display = document.getElementById('growthDisplay');
+  let isDragging = false;
+
+  function updateSlider(pct) {
+    growthRate = Math.round(pct * 150);
+    const pos = pct * 100;
+    fill.style.width = pos + '%';
+    thumb.style.left = pos + '%';
+    display.textContent = growthRate + '%';
+
+    // Dynamic color
+    const benchmark = industryBenchmarks[currentIndustry].avgGrowth;
+    const threshold = benchmark * 0.5;
+    if (growthRate >= threshold) {
+      fill.style.background = 'linear-gradient(90deg, var(--emerald), #34D399)';
+      thumb.style.borderColor = 'var(--emerald)';
+    } else {
+      fill.style.background = 'linear-gradient(90deg, var(--crimson), #F87171)';
+      thumb.style.borderColor = 'var(--crimson)';
+    }
+    recalculate();
+  }
+
+  function handleMove(clientX) {
+    const rect = track.getBoundingClientRect();
+    let pct = (clientX - rect.left) / rect.width;
+    pct = Math.max(0, Math.min(1, pct));
+    updateSlider(pct);
+  }
+
+  thumb.addEventListener('mousedown', (e) => { isDragging = true; e.preventDefault(); });
+  document.addEventListener('mousemove', (e) => { if (isDragging) handleMove(e.clientX); });
+  document.addEventListener('mouseup', () => { isDragging = false; });
+
+  thumb.addEventListener('touchstart', (e) => { isDragging = true; e.preventDefault(); });
+  document.addEventListener('touchmove', (e) => { if (isDragging) handleMove(e.touches[0].clientX); });
+  document.addEventListener('touchend', () => { isDragging = false; });
+
+  track.addEventListener('click', (e) => handleMove(e.clientX));
+
+  // Initial position
+  updateSlider(growthRate / 150);
+}
+
+// ========================================
+// VALUATION INPUT FORMATTING
+// ========================================
+document.getElementById('valuation').addEventListener('input', function() {
+  let val = this.value.replace(/[^0-9]/g, '');
+  if (val) this.value = parseInt(val).toLocaleString('en-US');
+  recalculate();
+});
+
+document.getElementById('baseRent').addEventListener('input', function() {
+  let val = this.value.replace(/[^0-9]/g, '');
+  if (val) this.value = parseInt(val).toLocaleString('en-US');
+  recalculate();
+});
+
+// ========================================
+// CORE CALCULATION ENGINE
+// ========================================
+function recalculate() {
+  const valuation = parseNumber(document.getElementById('valuation').value);
+  const rent = parseNumber(document.getElementById('baseRent').value);
+
+  // Module 1: Equity
+  const totalRentValue = rent * currentTerm;
+  const mathEquity = valuation > 0 ? (totalRentValue / valuation) * 100 : 0;
+  const stageFloor = stageFloors[currentStage];
+  const finalEquity = Math.max(mathEquity, stageFloor);
+  const equityDollarValue = (finalEquity / 100) * valuation;
+  const floorApplied = mathEquity < stageFloor;
+
+  // Module 2: EMI
+  const monthlyEMI = rent * 0.5;
+  const totalRefundable = monthlyEMI * currentTerm;
+
+  // Module 3: Amputation
+  const benchmark = industryBenchmarks[currentIndustry];
+  const threshold = benchmark.avgGrowth * 0.5;
+  const isBreach = growthRate < threshold;
+
+  // Module 5: Deal Score
+  const dealScore = calculateDealScore(valuation, currentTerm, currentStage, growthRate, threshold);
+
+  // Update UI
+  updateSummaryUI({
+    finalEquity, equityDollarValue, totalRentValue, mathEquity, monthlyEMI,
+    totalRefundable, benchmark, threshold, isBreach, floorApplied, stageFloor,
+    dealScore, rent, currentTerm
+  });
+}
+
+function calculateDealScore(valuation, term, stage, growth, threshold) {
+  let score = 0;
+  // Term score (30 pts)
+  score += (term / 24) * 30;
+  // Valuation tier (25 pts)
+  if (valuation >= 2000000) score += 25;
+  else if (valuation >= 500000) score += 20;
+  else if (valuation >= 100000) score += 10;
+  else score += 5;
+  // Growth above threshold (25 pts)
+  if (threshold > 0) {
+    const growthAbove = Math.max(0, growth - threshold);
+    score += Math.min(25, (growthAbove / threshold) * 25);
+  }
+  // Stage score (20 pts)
+  const stageScores = { "Pre-Idea": 20, "Pre-Seed": 14, "Seed": 8 };
+  score += stageScores[stage] || 10;
+  return Math.round(Math.min(100, Math.max(0, score)));
+}
+
+function updateSummaryUI(data) {
+  const {
+    finalEquity, equityDollarValue, totalRentValue, mathEquity, monthlyEMI,
+    totalRefundable, benchmark, threshold, isBreach, floorApplied, stageFloor,
+    dealScore, rent, currentTerm: term
+  } = data;
+
+  // Equity
+  document.getElementById('metricEquityPct').textContent = finalEquity.toFixed(2) + '%';
+  document.getElementById('metricEquityVal').textContent = 'Equity value: ' + formatCurrency(equityDollarValue);
+
+  // Total Rent
+  document.getElementById('metricTotalRent').textContent = formatCurrency(totalRentValue);
+  document.getElementById('metricRentCalc').textContent = formatCurrency(rent) + ' × ' + term + ' months';
+
+  // Math Equity
+  document.getElementById('metricMathEquity').textContent = mathEquity.toFixed(2) + '%';
+
+  // EMI
+  document.getElementById('metricEMI').textContent = formatCurrency(monthlyEMI);
+
+  // Refund
+  document.getElementById('metricRefund').textContent = formatCurrency(totalRefundable);
+
+  // Industry
+  document.getElementById('metricIndustryGrowth').textContent = benchmark.avgGrowth + '%';
+  document.getElementById('metricIndustryLabel').textContent = benchmark.label;
+
+  // Threshold
+  document.getElementById('metricThreshold').textContent = threshold + '%';
+
+  // Floor callout
+  const callout = document.getElementById('floorCallout');
+  if (floorApplied) {
+    callout.innerHTML = '⚡ Floor override applied — ' + currentStage + ' minimum is ' + stageFloor + '%';
+    callout.classList.add('show');
+  } else {
+    callout.classList.remove('show');
+  }
+
+  // Deal status
+  const summaryCard = document.getElementById('summaryCard');
+  const badge = document.getElementById('dealStatusBadge');
+  const banner = document.getElementById('breachBanner');
+  const breachDetail = document.getElementById('breachDetail');
+
+  if (isBreach) {
+    summaryCard.classList.add('breach-state');
+    badge.className = 'status-badge status-breach';
+    document.getElementById('statusIcon').textContent = '✗';
+    document.getElementById('statusText').textContent = 'BREACH';
+    banner.style.display = 'flex';
+    breachDetail.style.display = 'block';
+    document.getElementById('breachRentAmt').textContent = formatCurrency(rent);
+    document.getElementById('breachDelta').textContent = formatCurrency(monthlyEMI);
+  } else {
+    summaryCard.classList.remove('breach-state');
+    badge.className = 'status-badge status-healthy';
+    document.getElementById('statusIcon').textContent = '✓';
+    document.getElementById('statusText').textContent = 'HEALTHY';
+    banner.style.display = 'none';
+    breachDetail.style.display = 'none';
+  }
+
+  // Deposit progress
+  const startDate = document.getElementById('startDate').value;
+  let monthsElapsed = term;
+  if (startDate) {
+    const start = new Date(startDate);
+    const now = new Date();
+    monthsElapsed = Math.max(0, Math.min(term, Math.floor((now - start) / (30.44 * 24 * 60 * 60 * 1000))));
+  }
+  const depositPaid = monthlyEMI * monthsElapsed;
+  const depositPct = term > 0 ? (monthsElapsed / term) * 100 : 0;
+  document.getElementById('depositBarFill').style.width = depositPct + '%';
+  document.getElementById('depositProgress').textContent = monthsElapsed + ' of ' + term + ' months';
+  document.getElementById('depositAmounts').textContent = formatCurrency(depositPaid) + ' deposited';
+
+  // Deal Score Arc
+  updateDealScoreArc(dealScore);
+
+  // Slots
+  renderSlots();
+}
+
+function updateDealScoreArc(score) {
+  const arc = document.getElementById('dealScoreArc');
+  const num = document.getElementById('dealScoreNum');
+  const label = document.getElementById('dealScoreLabel');
+  const totalLen = 157;
+  const offset = totalLen - (score / 100) * totalLen;
+  arc.setAttribute('stroke-dashoffset', offset);
+
+  num.textContent = score;
+
+  let scoreLabel, scoreColor;
+  if (score >= 80) { scoreLabel = 'EXCEPTIONAL'; scoreColor = '#10B981'; }
+  else if (score >= 60) { scoreLabel = 'STRONG'; scoreColor = '#3B82F6'; }
+  else if (score >= 40) { scoreLabel = 'FAIR'; scoreColor = '#F5A623'; }
+  else { scoreLabel = 'WEAK'; scoreColor = '#EF4444'; }
+
+  label.textContent = scoreLabel;
+  arc.setAttribute('stroke', scoreColor);
+}
+
+function renderSlots() {
+  const grid = document.getElementById('slotGrid');
+  grid.innerHTML = '';
+  const taken = TOTAL_SLOTS - SLOTS_REMAINING;
+  for (let i = 0; i < TOTAL_SLOTS; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'slot-dot ' + (i < taken ? 'taken' : 'available');
+    grid.appendChild(dot);
+  }
+  document.getElementById('slotText').textContent =
+    SLOTS_REMAINING + ' of ' + TOTAL_SLOTS + ' equity slots remaining';
+}
+
+// ========================================
+// SAVE TO PORTFOLIO
+// ========================================
+function saveToPortfolio() {
+  const companyName = document.getElementById('companyName').value.trim();
+  const founderNames = document.getElementById('founderNames').value.trim();
+  const valuation = parseNumber(document.getElementById('valuation').value);
+  const rent = parseNumber(document.getElementById('baseRent').value);
+  const roomNumber = document.getElementById('roomNumber').value.trim();
+  const startDate = document.getElementById('startDate').value;
+
+  if (!companyName) { showToast('Please enter a company name', 'error'); return; }
+  if (!founderNames) { showToast('Please enter founder name(s)', 'error'); return; }
+  if (valuation < 50000) { showToast('Valuation must be at least $50,000', 'error'); return; }
+
+  const totalRentValue = rent * currentTerm;
+  const mathEquity = (totalRentValue / valuation) * 100;
+  const stageFloor = stageFloors[currentStage];
+  const finalEquity = Math.max(mathEquity, stageFloor);
+  const monthlyEMI = rent * 0.5;
+  const benchmark = industryBenchmarks[currentIndustry];
+  const threshold = benchmark.avgGrowth * 0.5;
+  const dealScore = calculateDealScore(valuation, currentTerm, currentStage, growthRate, threshold);
+
+  const record = {
+    id: generateId(),
+    companyName,
+    founderNames,
+    roomNumber,
+    industry: currentIndustry,
+    stage: currentStage,
+    termMonths: currentTerm,
+    startDate,
+    baseRent: rent,
+    initialValuation: valuation,
+    currentValuation: valuation,
+    finalEquity: parseFloat(finalEquity.toFixed(2)),
+    monthlyEMI,
+    growthRate,
+    dealScore,
+    status: growthRate >= threshold ? 'Active' : 'Breach',
+    refundIssued: false,
+    refundDate: null,
+    valuationHistory: [
+      { date: startDate, amount: valuation, source: 'Initial deal' }
+    ],
+    growthLog: [
+      { quarter: 'Q1', rate: growthRate }
+    ],
+    createdAt: new Date().toISOString()
+  };
+
+  portfolio.push(record);
+  savePortfolioToStorage();
+  showToast('✓ ' + companyName + ' saved to portfolio!');
+
+  // Switch to portfolio tab
+  document.querySelector('[data-tab="portfolio"]').click();
+}
+
+// ========================================
+// RESET CALCULATOR
+// ========================================
+function resetCalculator() {
+  document.getElementById('companyName').value = '';
+  document.getElementById('founderNames').value = '';
+  document.getElementById('valuation').value = '';
+  document.getElementById('baseRent').value = '2,000';
+  document.getElementById('roomNumber').value = '';
+  document.getElementById('startDate').value = new Date().toISOString().split('T')[0];
+  currentStage = 'Pre-Seed';
+  currentTerm = 12;
+  currentIndustry = 'SaaS';
+  growthRate = 22;
+
+  document.getElementById('stageText').textContent = 'Pre-Seed';
+  document.getElementById('industryText').textContent = 'SaaS';
+  document.querySelectorAll('#termGroup .pill-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.months) === 12);
+  });
+  setupSlider();
+  recalculate();
+  showToast('Calculator reset');
+}
+
+// ========================================
+// PORTFOLIO RENDERING
+// ========================================
+function renderPortfolio() {
+  const search = document.getElementById('portfolioSearch').value.toLowerCase();
+  const filterStage = document.getElementById('filterStage').value;
+  const filterStatus = document.getElementById('filterStatus').value;
+  const sortBy = document.getElementById('sortBy').value;
+
+  let filtered = portfolio.filter(r => {
+    const matchSearch = !search ||
+      r.companyName.toLowerCase().includes(search) ||
+      r.founderNames.toLowerCase().includes(search);
+    const matchStage = filterStage === 'All' || r.stage === filterStage;
+    const matchStatus = filterStatus === 'All' || r.status === filterStatus;
+    return matchSearch && matchStage && matchStatus;
+  });
+
+  // Sort
+  filtered.sort((a, b) => {
+    switch (sortBy) {
+      case 'dateDesc': return new Date(b.startDate) - new Date(a.startDate);
+      case 'dateAsc': return new Date(a.startDate) - new Date(b.startDate);
+      case 'valDesc': return b.currentValuation - a.currentValuation;
+      case 'valAsc': return a.currentValuation - b.currentValuation;
+      case 'equityDesc': return b.finalEquity - a.finalEquity;
+      case 'scoreDesc': return b.dealScore - a.dealScore;
+      default: return 0;
+    }
+  });
+
+  // KPIs
+  const totalStartups = portfolio.length;
+  const totalEquity = portfolio.reduce((s, r) => s + r.finalEquity, 0);
+  const totalDepositsOutstanding = portfolio.reduce((s, r) => {
+    if (r.refundIssued) return s;
+    return s + (r.monthlyEMI * r.termMonths);
+  }, 0);
+
+  document.getElementById('kpiTotalStartups').textContent = totalStartups;
+  document.getElementById('kpiTotalEquity').textContent = totalEquity.toFixed(2) + '%';
+  document.getElementById('kpiDeposits').textContent = formatCurrency(totalDepositsOutstanding);
+
+  // Render cards
+  const grid = document.getElementById('portfolioGrid');
+  const empty = document.getElementById('emptyState');
+
+  if (filtered.length === 0) {
+    grid.innerHTML = '';
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    grid.innerHTML = filtered.map(r => renderFounderCard(r)).join('');
+  }
+
+  // Render table
+  const tableBody = document.getElementById('portfolioTableBody');
+  tableBody.innerHTML = filtered.map(r => {
+    const depositPaid = getDepositPaid(r);
+    return `<tr>
+      <td style="font-weight:600;">${r.companyName}</td>
+      <td>${r.founderNames}</td>
+      <td>${r.roomNumber || '—'}</td>
+      <td><span class="badge badge-stage-${r.stage.toLowerCase().replace('-','')}">${r.stage}</span></td>
+      <td>${formatCurrency(r.currentValuation)}</td>
+      <td style="font-weight:700;">${r.finalEquity}%</td>
+      <td>${formatCurrency(r.monthlyEMI)}</td>
+      <td>${formatCurrency(depositPaid)}</td>
+      <td><span class="badge badge-${r.status.toLowerCase()}">${r.status}</span></td>
+      <td>${r.dealScore}</td>
+    </tr>`;
+  }).join('');
+
+  // Update slot count based on portfolio
+  SLOTS_REMAINING = Math.max(0, TOTAL_SLOTS - portfolio.filter(r => r.status === 'Active').length);
+  renderSlots();
+}
+
+function getDepositPaid(record) {
+  const start = new Date(record.startDate);
+  const now = new Date();
+  const monthsElapsed = Math.max(0, Math.min(record.termMonths,
+    Math.floor((now - start) / (30.44 * 24 * 60 * 60 * 1000))));
+  return record.monthlyEMI * monthsElapsed;
+}
+
+function getTermEndDate(record) {
+  const start = new Date(record.startDate);
+  start.setMonth(start.getMonth() + record.termMonths);
+  return start.toISOString().split('T')[0];
+}
+
+function renderFounderCard(r) {
+  const depositPaid = getDepositPaid(r);
+  const totalDeposit = r.monthlyEMI * r.termMonths;
+  const depositPct = totalDeposit > 0 ? (depositPaid / totalDeposit) * 100 : 0;
+  const termEnd = getTermEndDate(r);
+  const equityDollarValue = (r.finalEquity / 100) * r.currentValuation;
+  const initialVal = r.valuationHistory[0]?.amount || r.initialValuation;
+  const valGrowth = initialVal > 0 ? ((r.currentValuation - initialVal) / initialVal * 100) : 0;
+
+  const benchmark = industryBenchmarks[r.industry];
+  const threshold = benchmark ? benchmark.avgGrowth * 0.5 : 0;
+  const isBreachRisk = r.growthRate < threshold;
+
+  const start = new Date(r.startDate);
+  const now = new Date();
+  const monthsElapsed = Math.max(0, Math.min(r.termMonths,
+    Math.floor((now - start) / (30.44 * 24 * 60 * 60 * 1000))));
+
+  const stageClass = r.stage.toLowerCase().replace('-', '');
+  const statusBadgeClass = r.status === 'Breach' ? 'breach' : r.status === 'Completed' ? 'completed' : r.status === 'Exited' ? 'exited' : 'active';
+
+  // Sparkline SVG
+  let sparklineSvg = '';
+  if (r.valuationHistory.length > 1) {
+    const vals = r.valuationHistory.map(v => v.amount);
+    const maxV = Math.max(...vals);
+    const minV = Math.min(...vals);
+    const range = maxV - minV || 1;
+    const points = vals.map((v, i) => {
+      const x = (i / (vals.length - 1)) * 100;
+      const y = 35 - ((v - minV) / range) * 30;
+      return `${x},${y}`;
+    }).join(' ');
+    sparklineSvg = `<div class="sparkline-container"><svg viewBox="0 0 100 40" preserveAspectRatio="none">
+      <polyline points="${points}" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      ${vals.map((v, i) => {
+        const x = (i / (vals.length - 1)) * 100;
+        const y = 35 - ((v - minV) / range) * 30;
+        return `<circle cx="${x}" cy="${y}" r="2.5" fill="var(--gold)"/>`;
+      }).join('')}
+    </svg></div>`;
+  }
+
+  // Valuation history timeline
+  const valHistoryHtml = r.valuationHistory.map(v =>
+    `<div class="val-timeline-item">
+      <div class="val-timeline-dot"></div>
+      <div class="val-timeline-date">${getMonthName(v.date)}</div>
+      <div class="val-timeline-amount">${formatCurrency(v.amount)}</div>
+      <div class="val-timeline-source">${v.source || ''}</div>
+    </div>`
+  ).join('');
+
+  // Refund status
+  let refundHtml = '';
+  const termEndDate = new Date(termEnd);
+  if (r.refundIssued) {
+    refundHtml = `<div style="margin-top:10px;padding:8px 12px;background:var(--emerald-dim);border-radius:var(--radius-sm);font-size:0.78rem;color:var(--emerald);font-weight:600;">✓ Refund Issued — ${formatCurrency(totalDeposit)} ${r.refundDate ? 'on ' + formatDate(r.refundDate) : ''}</div>`;
+  } else if (new Date() > termEndDate) {
+    refundHtml = `<div style="margin-top:10px;padding:8px 12px;background:var(--amber-dim);border-radius:var(--radius-sm);font-size:0.78rem;color:var(--amber);font-weight:600;">⚠ Refund Due — ${formatCurrency(totalDeposit)}</div>`;
+  }
+
+  return `
+  <div class="founder-card ${isBreachRisk ? 'breach-card' : ''}" id="card-${r.id}">
+    <div class="founder-card-header">
+      <div>
+        <div class="founder-card-name">${r.companyName}</div>
+        <div class="founder-card-founders">👤 ${r.founderNames} &nbsp;|&nbsp; 🚪 ${r.roomNumber || 'Unassigned'}</div>
+      </div>
+      <div class="founder-card-badges">
+        <span class="badge badge-stage-${stageClass}">${r.stage}</span>
+        <span class="badge badge-industry">${r.industry}</span>
+        <span class="badge badge-${statusBadgeClass}">${r.status}</span>
+      </div>
+    </div>
+    <div class="founder-card-body">
+      <div class="founder-card-grid">
+        <div class="founder-metric">
+          <div class="founder-metric-label">Current Valuation</div>
+          <div class="founder-metric-value">${formatCurrency(r.currentValuation)}</div>
+          ${valGrowth !== 0 ? `<div style="font-size:0.7rem;color:${valGrowth >= 0 ? 'var(--emerald)' : 'var(--crimson)'};font-weight:600;margin-top:2px;">${valGrowth >= 0 ? '+' : ''}${valGrowth.toFixed(0)}% since onboarding</div>` : ''}
+        </div>
+        <div class="founder-metric">
+          <div class="founder-metric-label">DSH Equity Stake</div>
+          <div class="founder-metric-value">${r.finalEquity}%</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">Worth ${formatCurrency(equityDollarValue)}</div>
+        </div>
+        <div class="founder-metric">
+          <div class="founder-metric-label">Monthly EMI</div>
+          <div class="founder-metric-value">${formatCurrency(r.monthlyEMI)}</div>
+        </div>
+        <div class="founder-metric">
+          <div class="founder-metric-label">Deal Period</div>
+          <div class="founder-metric-value" style="font-size:0.85rem;">${formatDate(r.startDate)} → ${formatDate(termEnd)}</div>
+        </div>
+        <div class="founder-metric">
+          <div class="founder-metric-label">Growth Rate</div>
+          <div class="founder-metric-value" style="color:${isBreachRisk ? 'var(--crimson)' : 'var(--emerald)'};">
+            ${r.growthRate}%
+            <span style="font-size:0.7rem;font-weight:500;color:var(--text-muted);">(Threshold: ${threshold}%)</span>
+          </div>
+        </div>
+        <div class="founder-metric">
+          <div class="founder-metric-label">Deal Score</div>
+          <div class="founder-metric-value">${r.dealScore}/100</div>
+        </div>
+      </div>
+
+      <!-- Deposit Progress -->
+      <div style="margin-top: 14px;">
+        <div class="founder-metric-label">Security Deposit Progress</div>
+        <div class="deposit-bar-bg">
+          <div class="deposit-bar-fill" style="width: ${depositPct}%;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text-muted);">
+          <span>${monthsElapsed} of ${r.termMonths} months paid</span>
+          <span>${formatCurrency(depositPaid)} of ${formatCurrency(totalDeposit)}</span>
+        </div>
+      </div>
+
+      ${refundHtml}
+
+      ${sparklineSvg}
+
+      <!-- Valuation History (toggleable) -->
+      <div style="margin-top:12px;">
+        <button class="btn btn-sm btn-outline" onclick="toggleValHistory('${r.id}')">📈 View Valuation History</button>
+        <div class="val-history" id="valHistory-${r.id}">
+          ${valHistoryHtml}
+        </div>
+      </div>
+    </div>
+
+    <div class="founder-card-actions">
+      <button class="btn btn-sm btn-primary" onclick="openValModal('${r.id}')">📈 Update Valuation</button>
+      <button class="btn btn-sm btn-outline" onclick="openGrowthModal('${r.id}')">📊 Update Growth</button>
+      ${!r.refundIssued && new Date() > termEndDate ? `<button class="btn btn-sm btn-navy" onclick="markRefundIssued('${r.id}')">✓ Mark Refund Issued</button>` : ''}
+      <button class="btn btn-sm btn-outline" onclick="exportSingleRecordExcel('${r.id}')">📥 Export</button>
+      <button class="btn btn-sm btn-danger" onclick="deleteRecord('${r.id}')">🗑</button>
+    </div>
+  </div>`;
+}
+
+function toggleValHistory(id) {
+  const el = document.getElementById('valHistory-' + id);
+  el.classList.toggle('show');
+}
+
+// ========================================
+// TOGGLE VIEW
+// ========================================
+function toggleView() {
+  isTableView = !isTableView;
+  const grid = document.getElementById('portfolioGrid');
+  const table = document.getElementById('portfolioTableContainer');
+  const btn = document.getElementById('toggleViewBtn');
+
+  if (isTableView) {
+    grid.style.display = 'none';
+    table.classList.add('show');
+    btn.textContent = '🃏 Card View';
+  } else {
+    grid.style.display = '';
+    table.classList.remove('show');
+    btn.textContent = '📊 Table View';
+  }
+}
+
+// ========================================
+// VALUATION UPDATE MODAL
+// ========================================
+function openValModal(id) {
+  editingRecordId = id;
+  document.getElementById('modalValAmount').value = '';
+  document.getElementById('modalValDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('modalValSource').value = '';
+  document.getElementById('valModal').classList.add('open');
+}
+function closeValModal() {
+  document.getElementById('valModal').classList.remove('open');
+  editingRecordId = null;
+}
+function submitValUpdate() {
+  if (!editingRecordId) return;
+  const amount = parseNumber(document.getElementById('modalValAmount').value);
+  const date = document.getElementById('modalValDate').value;
+  const source = document.getElementById('modalValSource').value.trim();
+
+  if (amount < 50000) { showToast('Valuation must be at least $50,000', 'error'); return; }
+
+  const record = portfolio.find(r => r.id === editingRecordId);
+  if (!record) return;
+
+  record.valuationHistory.push({ date, amount, source });
+  record.currentValuation = amount;
+
+  // Recalculate deal score
+  const benchmark = industryBenchmarks[record.industry];
+  const threshold = benchmark ? benchmark.avgGrowth * 0.5 : 0;
+  record.dealScore = calculateDealScore(amount, record.termMonths, record.stage, record.growthRate, threshold);
+
+  savePortfolioToStorage();
+  closeValModal();
+  renderPortfolio();
+  showToast('Valuation updated for ' + record.companyName);
+}
+
+// ========================================
+// GROWTH UPDATE MODAL
+// ========================================
+function openGrowthModal(id) {
+  editingRecordId = id;
+  const record = portfolio.find(r => r.id === id);
+  document.getElementById('modalGrowthRate').value = record ? record.growthRate : '';
+  document.getElementById('growthModal').classList.add('open');
+}
+function closeGrowthModal() {
+  document.getElementById('growthModal').classList.remove('open');
+  editingRecordId = null;
+}
+function submitGrowthUpdate() {
+  if (!editingRecordId) return;
+  const rate = parseFloat(document.getElementById('modalGrowthRate').value) || 0;
+  const record = portfolio.find(r => r.id === editingRecordId);
+  if (!record) return;
+
+  record.growthRate = rate;
+
+  // Update growth log
+  const qNum = record.growthLog.length + 1;
+  record.growthLog.push({ quarter: 'Q' + qNum, rate });
+
+  // Check breach
+  const benchmark = industryBenchmarks[record.industry];
+  const threshold = benchmark ? benchmark.avgGrowth * 0.5 : 0;
+  record.status = rate >= threshold ? 'Active' : 'Breach';
+
+  // Check amputation (2+ quarters below)
+  const belowCount = record.growthLog.filter(g => g.rate < threshold).length;
+  if (belowCount >= 2) {
+    record.status = 'Breach';
+  }
+
+  // Recalculate deal score
+  record.dealScore = calculateDealScore(record.currentValuation, record.termMonths, record.stage, rate, threshold);
+
+  savePortfolioToStorage();
+  closeGrowthModal();
+  renderPortfolio();
+  showToast('Growth rate updated for ' + record.companyName);
+}
+
+// ========================================
+// MARK REFUND
+// ========================================
+function markRefundIssued(id) {
+  const record = portfolio.find(r => r.id === id);
+  if (!record) return;
+  record.refundIssued = true;
+  record.refundDate = new Date().toISOString().split('T')[0];
+  record.status = 'Completed';
+  savePortfolioToStorage();
+  renderPortfolio();
+  showToast('Refund marked as issued for ' + record.companyName);
+}
+
+// ========================================
+// DELETE RECORD
+// ========================================
+function deleteRecord(id) {
+  if (!confirm('Delete this record? This cannot be undone.')) return;
+  portfolio = portfolio.filter(r => r.id !== id);
+  savePortfolioToStorage();
+  renderPortfolio();
+  showToast('Record deleted');
+}
+
+// ========================================
+// CLEAR ALL DATA
+// ========================================
+function clearAllData() {
+  if (!confirm('⚠ Clear ALL portfolio data? This cannot be undone.')) return;
+  portfolio = [];
+  savePortfolioToStorage();
+  renderPortfolio();
+  showToast('All data cleared');
+}
+
+// ========================================
+// LOCAL STORAGE
+// ========================================
+function savePortfolioToStorage() {
+  localStorage.setItem('dsh_portfolio', JSON.stringify(portfolio));
+}
+
+function loadPortfolioFromStorage() {
+  const data = localStorage.getItem('dsh_portfolio');
+  if (data) {
+    try { portfolio = JSON.parse(data); } catch (e) { portfolio = []; }
+  }
+}
+
+// ========================================
+// EXPORT TERM SHEET (PRINT)
+// ========================================
+function exportTermSheet() {
+  document.getElementById('printDate').textContent =
+    'Generated: ' + new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  document.getElementById('tabCalculator').classList.add('print-active');
+  window.print();
+  document.getElementById('tabCalculator').classList.remove('print-active');
+}
+
+// ========================================
+// EXCEL EXPORT — FULL PORTFOLIO
+// ========================================
+function exportFullPortfolioExcel() {
+  if (portfolio.length === 0) {
+    showToast('No data to export', 'error');
+    return;
+  }
+
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Portfolio Summary
+  const summaryData = portfolio.map(r => {
+    const benchmark = industryBenchmarks[r.industry];
+    const threshold = benchmark ? benchmark.avgGrowth * 0.5 : 0;
+    const initialVal = r.valuationHistory[0]?.amount || r.initialValuation;
+    const valGrowth = initialVal > 0 ? ((r.currentValuation - initialVal) / initialVal * 100) : 0;
+    const depositPaid = getDepositPaid(r);
+    const totalDeposit = r.monthlyEMI * r.termMonths;
+    const equityDollarValue = (r.finalEquity / 100) * r.currentValuation;
+
+    return {
+      'Company Name': r.companyName,
+      'Founder(s)': r.founderNames,
+      'Room No.': r.roomNumber,
+      'Industry': r.industry,
+      'Stage': r.stage,
+      'Deal Start': r.startDate,
+      'Term End': getTermEndDate(r),
+      'Initial Valuation': initialVal,
+      'Current Valuation': r.currentValuation,
+      'Valuation Growth %': parseFloat(valGrowth.toFixed(1)),
+      'Final Equity %': r.finalEquity,
+      'Equity $ Value': equityDollarValue,
+      'Monthly EMI': r.monthlyEMI,
+      'Total Deposit': totalDeposit,
+      'Deposits Paid': depositPaid,
+      'Deposits Remaining': totalDeposit - depositPaid,
+      'Refund Status': r.refundIssued ? 'Refunded' : 'Pending',
+      'Deal Score': r.dealScore,
+      'Deal Status': r.status,
+      'Amputation Status': r.growthRate >= threshold ? 'Healthy' : 'Breach Risk',
+      'Industry Growth Benchmark': benchmark ? benchmark.avgGrowth + '%' : 'N/A',
+      'Amputation Threshold': threshold + '%',
+      'Current Growth Rate': r.growthRate + '%'
+    };
+  });
+  const ws1 = XLSX.utils.json_to_sheet(summaryData);
+  applySheetStyling(ws1, summaryData);
+  XLSX.utils.book_append_sheet(wb, ws1, 'Portfolio Summary');
+
+  // Sheet 2: Valuation History
+  const valHistData = [];
+  portfolio.forEach(r => {
+    for (let i = 0; i < r.valuationHistory.length; i++) {
+      const v = r.valuationHistory[i];
+      const prevVal = i > 0 ? r.valuationHistory[i - 1].amount : v.amount;
+      const changePct = prevVal > 0 ? ((v.amount - prevVal) / prevVal * 100) : 0;
+      valHistData.push({
+        'Company Name': r.companyName,
+        'Update Date': v.date,
+        'Previous Valuation': prevVal,
+        'New Valuation': v.amount,
+        'Change %': parseFloat(changePct.toFixed(1)),
+        'Source / Reason': v.source || ''
+      });
+    }
+  });
+  const ws2 = XLSX.utils.json_to_sheet(valHistData);
+  applySheetStyling(ws2, valHistData);
+  XLSX.utils.book_append_sheet(wb, ws2, 'Valuation History');
+
+  // Sheet 3: Deposit Schedule
+  const depositData = [];
+  portfolio.forEach(r => {
+    for (let m = 1; m <= r.termMonths; m++) {
+      const monthDate = new Date(r.startDate);
+      monthDate.setMonth(monthDate.getMonth() + m - 1);
+      const now = new Date();
+      const isPaid = monthDate < now;
+      depositData.push({
+        'Company Name': r.companyName,
+        'Room': r.roomNumber,
+        'Month Number': m,
+        'Month Name': monthDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+        'EMI Due': r.monthlyEMI,
+        'Cumulative Paid': r.monthlyEMI * (isPaid ? m : Math.min(m - 1, 0)),
+        'Remaining': r.monthlyEMI * (r.termMonths - m),
+        'Status': isPaid ? 'Paid' : 'Upcoming'
+      });
+    }
+  });
+  const ws3 = XLSX.utils.json_to_sheet(depositData);
+  applySheetStyling(ws3, depositData);
+  XLSX.utils.book_append_sheet(wb, ws3, 'Deposit Schedule');
+
+  // Sheet 4: Amputation Monitor
+  const ampData = portfolio.map(r => {
+    const benchmark = industryBenchmarks[r.industry];
+    const threshold = benchmark ? benchmark.avgGrowth * 0.5 : 0;
+    const row = {
+      'Company Name': r.companyName,
+      'Industry': r.industry,
+      'Threshold': threshold + '%'
+    };
+    for (let i = 0; i < 4; i++) {
+      row['Q' + (i + 1) + ' Growth'] = r.growthLog[i] ? r.growthLog[i].rate + '%' : '—';
+    }
+    row['Status'] = r.growthRate >= threshold ? 'Healthy' : 'Breach Risk';
+    return row;
+  });
+  const ws4 = XLSX.utils.json_to_sheet(ampData);
+  applySheetStyling(ws4, ampData);
+  XLSX.utils.book_append_sheet(wb, ws4, 'Amputation Monitor');
+
+  // Download
+  const date = new Date().toISOString().split('T')[0];
+  XLSX.writeFile(wb, `DSH_Portfolio_Export_${date}.xlsx`);
+  showToast('📥 Excel exported successfully!');
+}
+
+// ========================================
+// EXCEL EXPORT — SINGLE RECORD
+// ========================================
+function exportSingleRecordExcel(id) {
+  const r = portfolio.find(rec => rec.id === id);
+  if (!r) return;
+
+  const wb = XLSX.utils.book_new();
+  const benchmark = industryBenchmarks[r.industry];
+  const threshold = benchmark ? benchmark.avgGrowth * 0.5 : 0;
+  const initialVal = r.valuationHistory[0]?.amount || r.initialValuation;
+  const valGrowth = initialVal > 0 ? ((r.currentValuation - initialVal) / initialVal * 100) : 0;
+  const depositPaid = getDepositPaid(r);
+  const totalDeposit = r.monthlyEMI * r.termMonths;
+  const equityDollarValue = (r.finalEquity / 100) * r.currentValuation;
+
+  // Sheet 1
+  const s1 = [{
+    'Company Name': r.companyName,
+    'Founder(s)': r.founderNames,
+    'Room No.': r.roomNumber,
+    'Industry': r.industry,
+    'Stage': r.stage,
+    'Deal Start': r.startDate,
+    'Term End': getTermEndDate(r),
+    'Initial Valuation': initialVal,
+    'Current Valuation': r.currentValuation,
+    'Valuation Growth %': parseFloat(valGrowth.toFixed(1)),
+    'Final Equity %': r.finalEquity,
+    'Equity $ Value': equityDollarValue,
+    'Monthly EMI': r.monthlyEMI,
+    'Total Deposit': totalDeposit,
+    'Deposits Paid': depositPaid,
+    'Deposits Remaining': totalDeposit - depositPaid,
+    'Refund Status': r.refundIssued ? 'Refunded' : 'Pending',
+    'Deal Score': r.dealScore,
+    'Deal Status': r.status,
+    'Current Growth Rate': r.growthRate + '%'
+  }];
+  const ws1 = XLSX.utils.json_to_sheet(s1);
+  applySheetStyling(ws1, s1);
+  XLSX.utils.book_append_sheet(wb, ws1, 'Summary');
+
+  // Sheet 2: Valuation History
+  const s2 = r.valuationHistory.map((v, i) => {
+    const prevVal = i > 0 ? r.valuationHistory[i - 1].amount : v.amount;
+    return {
+      'Update Date': v.date,
+      'Previous Valuation': prevVal,
+      'New Valuation': v.amount,
+      'Change %': i > 0 ? parseFloat(((v.amount - prevVal) / prevVal * 100).toFixed(1)) : 0,
+      'Source': v.source || ''
+    };
+  });
+  const ws2 = XLSX.utils.json_to_sheet(s2);
+  applySheetStyling(ws2, s2);
+  XLSX.utils.book_append_sheet(wb, ws2, 'Valuation History');
+
+  // Sheet 3: Deposit Schedule
+  const s3 = [];
+  for (let m = 1; m <= r.termMonths; m++) {
+    const monthDate = new Date(r.startDate);
+    monthDate.setMonth(monthDate.getMonth() + m - 1);
+    const isPaid = monthDate < new Date();
+    s3.push({
+      'Month': m,
+      'Date': monthDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+      'EMI Due': r.monthlyEMI,
+      'Cumulative': r.monthlyEMI * m,
+      'Status': isPaid ? 'Paid' : 'Upcoming'
+    });
+  }
+  const ws3 = XLSX.utils.json_to_sheet(s3);
+  applySheetStyling(ws3, s3);
+  XLSX.utils.book_append_sheet(wb, ws3, 'Deposit Schedule');
+
+  // Sheet 4: Growth Log
+  const s4 = r.growthLog.map(g => ({
+    'Quarter': g.quarter,
+    'Growth Rate': g.rate + '%',
+    'Threshold': threshold + '%',
+    'Status': g.rate >= threshold ? 'Healthy' : 'Below Threshold'
+  }));
+  const ws4 = XLSX.utils.json_to_sheet(s4);
+  applySheetStyling(ws4, s4);
+  XLSX.utils.book_append_sheet(wb, ws4, 'Growth Log');
+
+  const date = new Date().toISOString().split('T')[0];
+  const sanitizedName = r.companyName.replace(/[^a-zA-Z0-9]/g, '_');
+  XLSX.writeFile(wb, `DSH_${sanitizedName}_TermSheet_${date}.xlsx`);
+  showToast('📥 Exported ' + r.companyName);
+}
+
+function applySheetStyling(ws, data) {
+  if (!data || data.length === 0) return;
+  const cols = Object.keys(data[0]);
+  ws['!cols'] = cols.map(c => ({ wch: Math.max(c.length + 4, 14) }));
+}
+
+// ========================================
+// SAMPLE DATA
+// ========================================
+function loadSampleData() {
+  if (portfolio.length > 0) return;
+
+  portfolio.push({
+    id: generateId(),
+    companyName: 'NeuralCart AI',
+    founderNames: 'Arjun Mehta, Priya Kapoor',
+    roomNumber: 'DSH-204',
+    industry: 'SaaS',
+    stage: 'Pre-Seed',
+    termMonths: 12,
+    startDate: '2024-04-01',
+    baseRent: 2000,
+    initialValuation: 500000,
+    currentValuation: 1200000,
+    finalEquity: 4.8,
+    monthlyEMI: 1000,
+    growthRate: 22,
+    dealScore: 0,
+    status: 'Active',
+    refundIssued: false,
+    refundDate: null,
+    valuationHistory: [
+      { date: '2024-04-01', amount: 500000, source: 'Initial deal' },
+      { date: '2024-10-01', amount: 1200000, source: 'Seed round — Y Combinator' }
+    ],
+    growthLog: [
+      { quarter: 'Q1', rate: 18 },
+      { quarter: 'Q2', rate: 22 }
+    ],
+    createdAt: '2024-04-01T00:00:00Z'
+  });
+
+  // Recalculate deal score for sample
+  const r = portfolio[0];
+  const benchmark = industryBenchmarks[r.industry];
+  const threshold = benchmark.avgGrowth * 0.5;
+  r.dealScore = calculateDealScore(r.currentValuation, r.termMonths, r.stage, r.growthRate, threshold);
+  r.status = r.growthRate >= threshold ? 'Active' : 'Breach';
+
+  savePortfolioToStorage();
+}
+
+// ========================================
+// SAVE LAST INPUTS TO LOCALSTORAGE
+// ========================================
+function saveCalcInputs() {
+  const inputs = {
+    companyName: document.getElementById('companyName').value,
+    founderNames: document.getElementById('founderNames').value,
+    valuation: document.getElementById('valuation').value,
+    stage: currentStage,
+    term: currentTerm,
+    industry: currentIndustry,
+    roomNumber: document.getElementById('roomNumber').value,
+    baseRent: document.getElementById('baseRent').value,
+    startDate: document.getElementById('startDate').value,
+    growthRate
+  };
+  localStorage.setItem('dsh_calc_inputs', JSON.stringify(inputs));
+}
+
+function loadCalcInputs() {
+  const data = localStorage.getItem('dsh_calc_inputs');
+  if (!data) return;
+  try {
+    const inputs = JSON.parse(data);
+    if (inputs.companyName) document.getElementById('companyName').value = inputs.companyName;
+    if (inputs.founderNames) document.getElementById('founderNames').value = inputs.founderNames;
+    if (inputs.valuation) document.getElementById('valuation').value = inputs.valuation;
+    if (inputs.roomNumber) document.getElementById('roomNumber').value = inputs.roomNumber;
+    if (inputs.baseRent) document.getElementById('baseRent').value = inputs.baseRent;
+    if (inputs.startDate) document.getElementById('startDate').value = inputs.startDate;
+    if (inputs.stage) {
+      currentStage = inputs.stage;
+      document.getElementById('stageText').textContent = inputs.stage;
+    }
+    if (inputs.term) {
+      currentTerm = inputs.term;
+      document.querySelectorAll('#termGroup .pill-btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.months) === currentTerm);
+      });
+    }
+    if (inputs.industry) {
+      currentIndustry = inputs.industry;
+      document.getElementById('industryText').textContent = inputs.industry;
+    }
+    if (typeof inputs.growthRate === 'number') {
+      growthRate = inputs.growthRate;
+    }
+  } catch (e) { /* ignore */ }
+}
+
+// Auto-save inputs on change
+['companyName', 'founderNames', 'valuation', 'baseRent', 'roomNumber', 'startDate'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => { recalculate(); saveCalcInputs(); });
+  document.getElementById(id).addEventListener('change', () => { recalculate(); saveCalcInputs(); });
+});
+
+// ========================================
+// CLOSE MODALS ON OVERLAY CLICK
+// ========================================
+document.getElementById('valModal').addEventListener('click', function(e) {
+  if (e.target === this) closeValModal();
+});
+document.getElementById('growthModal').addEventListener('click', function(e) {
+  if (e.target === this) closeGrowthModal();
+});
+
+// ========================================
+// INITIALIZE
+// ========================================
+function init() {
+  updateDateDisplay();
+  loadPortfolioFromStorage();
+  loadSampleData();
+  loadCalcInputs();
+  setupSlider();
+  recalculate();
+  renderPortfolio();
+}
+
+init();
+</script>
+</body>
+</html>
